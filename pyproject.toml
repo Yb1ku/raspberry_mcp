@@ -1,7 +1,7 @@
 [project]
 name = "raspberry-mcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "MCP server to monitor and control a Raspberry Pi (system metrics and Docker containers)"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
