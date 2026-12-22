@@ -163,3 +163,7 @@ storage. Override them with `RASPBERRY_MCP_INTERNAL_STORAGE_PATH` and
 The tool reports the detected media class (`hdd`, `flash`, or `non_rotational`)
 when Linux exposes that information. A non-rotational device is not necessarily
 an SSD, so the tool does not claim an exact model type based on that flag alone.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
