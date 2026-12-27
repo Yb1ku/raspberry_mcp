@@ -1,5 +1,6 @@
 """Command-line entry point for the Raspberry MCP server."""
 
+import logging
 import os
 
 import uvicorn
@@ -23,5 +24,10 @@ def main() -> None:
     if not 1 <= port <= 65535:
         raise SystemExit("RASPBERRY_MCP_PORT must be between 1 and 65535.")
 
+    logging.basicConfig(level=logging.INFO)
     configure_host_metrics()
-    uvicorn.run(create_app(token, host), host=host, port=port, log_level="info")
+    try:
+        app = create_app(token, host)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
+    uvicorn.run(app, host=host, port=port, log_level="info")

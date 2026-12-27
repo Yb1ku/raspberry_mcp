@@ -24,13 +24,17 @@ class Credential:
     token: str = field(repr=False)
 
 
-def load_credentials(token: str, client_tokens: str | None = None) -> tuple[Credential, ...]:
+def load_credentials(
+    token: str, client_tokens: str | None = None
+) -> tuple[Credential, ...]:
     """Keep the legacy token and optionally add a JSON list of named clients.
 
     Reject the whole configuration on errors; never include configuration values
     or parser exception details in an error, since they may contain credentials.
     """
-    credentials = [Credential(ClientIdentity("legacy", "read+actions"), validate_token(token))]
+    credentials = [
+        Credential(ClientIdentity("legacy", "read+actions"), validate_token(token))
+    ]
     if client_tokens is None:
         return tuple(credentials)
     error = f"{CLIENT_TOKENS_ENV_VAR} must be a JSON list of unique clients with name, token and scope (read or read+actions)."
@@ -59,10 +63,14 @@ def load_credentials(token: str, client_tokens: str | None = None) -> tuple[Cred
     return tuple(credentials)
 
 
-def authenticate(credentials: tuple[Credential, ...], supplied_token: str) -> ClientIdentity | None:
+def authenticate(
+    credentials: tuple[Credential, ...], supplied_token: str
+) -> ClientIdentity | None:
     """Match every configured credential with constant-time secret comparison."""
     identity = None
     for credential in credentials:
-        if hmac.compare_digest(supplied_token.encode("utf-8"), credential.token.encode("utf-8")):
+        if hmac.compare_digest(
+            supplied_token.encode("utf-8"), credential.token.encode("utf-8")
+        ):
             identity = credential.identity
     return identity
