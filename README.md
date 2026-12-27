@@ -91,10 +91,14 @@ the server's environment. These may be different environments even when both
 processes run on the same Pi. Keep the credential out of checked-in project
 configuration.
 
-The current shared-token authentication identifies the MCP credential, but does
-not identify individual clients or provide per-tool permissions. Stronger
-authorization, secret handling and audit controls remain planned work. For
-container deployments, the launcher explicitly sets the container listener to
+For named clients, configure `RASPBERRY_MCP_CLIENT_TOKENS` with independent
+`read` or `read+actions` credentials. Read-only clients can use the diagnostic
+tools but cannot start, stop or restart services. Each tool call is logged with
+the authenticated client name. The existing `RASPBERRY_MCP_TOKEN` continues to
+work as a full-scope credential named `legacy`, including for readiness probes.
+See [client credentials, scopes and revocation](docs/client-auth.md) for setup
+and migration. Further secret handling and audit hardening remain planned work.
+For container deployments, the launcher explicitly sets the container listener to
 `0.0.0.0` so a published host port works; use a private firewall or
 encrypted/private network and do not publish the port to an untrusted network.
 

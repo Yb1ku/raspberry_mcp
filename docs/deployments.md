@@ -81,7 +81,11 @@ For example, dev can target only a disposable test container. An empty action or
 service variable means that lifecycle capability is disabled. Tokens are never
 baked into images or workflow artifacts. The deployment rejects a missing, blank,
 whitespace-containing, short, or obviously repetitive token before it contacts
-Docker.
+Docker. Optional `RASPBERRY_MCP_CLIENT_TOKENS` is also validated before Docker
+access; invalid or duplicate client configuration aborts deployment. Keep its
+JSON value on a single line in the private environment file, without shell
+quotes around the JSON array. See [client authentication](client-auth.md) for
+scopes, migration and revocation.
 
 ## First-time activation
 

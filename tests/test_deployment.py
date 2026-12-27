@@ -162,6 +162,34 @@ class DeploymentTests(unittest.TestCase):
                     )
                 run.assert_not_called()
 
+    def test_invalid_client_configuration_is_rejected_before_docker_access(self):
+        for config in ("not-json-secret", '[{"name":"codex","token":"weak","scope":"read"}]'):
+            with self.subTest(config=config), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "prod.env").write_text(
+                    "RASPBERRY_MCP_TOKEN=correct-horse-battery-staple-raspberry-2026\n"
+                    f"RASPBERRY_MCP_CLIENT_TOKENS={config}\n"
+                )
+                (root / "prod.env").chmod(0o600)
+                with patch.object(deploy, "run") as run:
+                    with self.assertRaises(ValueError) as error:
+                        deploy.deploy("prod", IMAGE, REVISION, REPOSITORY, root / "state", root)
+                    self.assertNotIn(config, str(error.exception))
+                    run.assert_not_called()
+
+    def test_duplicate_client_configuration_is_rejected_before_docker_access(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "prod.env").write_text(
+                "RASPBERRY_MCP_TOKEN=correct-horse-battery-staple-raspberry-2026\n"
+                "RASPBERRY_MCP_CLIENT_TOKENS=[]\nRASPBERRY_MCP_CLIENT_TOKENS=[]\n"
+            )
+            (root / "prod.env").chmod(0o600)
+            with patch.object(deploy, "run") as run:
+                with self.assertRaisesRegex(ValueError, "at most one"):
+                    deploy.deploy("prod", IMAGE, REVISION, REPOSITORY, root / "state", root)
+                run.assert_not_called()
+
 
 class PromotionEligibilityTests(unittest.TestCase):
     def resolve(self, statuses, comparison="ahead"):

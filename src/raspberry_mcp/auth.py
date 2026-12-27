@@ -1,12 +1,12 @@
 """HTTP authentication middleware for the MCP endpoint."""
 
-import hmac
 from collections.abc import Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from raspberry_mcp.credentials import Credential, authenticate
 from raspberry_mcp.token_policy import (
     MIN_TOKEN_LENGTH,
     TOKEN_ENV_VAR,
@@ -15,11 +15,11 @@ from raspberry_mcp.token_policy import (
 
 
 class BearerTokenMiddleware(BaseHTTPMiddleware):
-    """Require a shared bearer token for every HTTP request."""
+    """Authenticate every HTTP request and attach its client identity."""
 
-    def __init__(self, app: Callable, token: str) -> None:
+    def __init__(self, app: Callable, credentials: tuple[Credential, ...]) -> None:
         super().__init__(app)
-        self._token = token
+        self._credentials = credentials
 
     async def dispatch(
         self, request: Request, call_next: RequestResponseEndpoint
@@ -27,17 +27,15 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         authorization = request.headers.get("authorization", "")
         scheme, separator, supplied_token = authorization.partition(" ")
 
-        if (
-            not separator
-            or scheme.lower() != "bearer"
-            or not hmac.compare_digest(
-                supplied_token.encode("utf-8"), self._token.encode("utf-8")
-            )
-        ):
+        identity = None
+        if separator and scheme.lower() == "bearer":
+            identity = authenticate(self._credentials, supplied_token)
+        if identity is None:
             return JSONResponse(
                 {"error": "unauthorized"},
                 status_code=401,
                 headers={"WWW-Authenticate": 'Bearer realm="raspberry-mcp"'},
             )
 
+        request.state.client_identity = identity
         return await call_next(request)
