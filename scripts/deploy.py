@@ -18,7 +18,8 @@ from datetime import datetime, timezone
 # current working directory and Python import path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from raspberry_mcp.token_policy import TOKEN_ENV_VAR, validate_token  # noqa: E402
+from raspberry_mcp.token_policy import TOKEN_ENV_VAR  # noqa: E402
+from raspberry_mcp.credentials import CLIENT_TOKENS_ENV_VAR, load_credentials  # noqa: E402
 
 
 def run(*args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -124,14 +125,22 @@ def deploy(
     env_file = env_dir / f"{target}.env"
     if not env_file.is_file() or env_file.stat().st_mode & 0o077:
         raise ValueError(f"Expected a private (0600) environment file: {env_file}")
+    env_lines = env_file.read_text().splitlines()
     token_lines = [
         line.partition("=")[2]
-        for line in env_file.read_text().splitlines()
+        for line in env_lines
         if line.startswith(f"{TOKEN_ENV_VAR}=")
     ]
     if len(token_lines) != 1:
         raise ValueError(f"Expected exactly one {TOKEN_ENV_VAR} in environment file")
-    validate_token(token_lines[0])
+    client_lines = [
+        line.partition("=")[2]
+        for line in env_lines
+        if line.startswith(f"{CLIENT_TOKENS_ENV_VAR}=")
+    ]
+    if len(client_lines) > 1:
+        raise ValueError(f"Expected at most one {CLIENT_TOKENS_ENV_VAR} in environment file")
+    load_credentials(token_lines[0], client_lines[0] if client_lines else None)
 
     state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (state_dir / "deploy.lock").open("a") as lock:
